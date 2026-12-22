@@ -1,0 +1,102 @@
+import { Calendar, Edit3, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
+import { toast } from 'sonner';
+import { useTimetableStore } from '@/store/useTimetableStore';
+import { encodeSelectedIds } from '@/lib/shareCodec';
+
+interface HeaderProps {
+  onOpenReview: () => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
+}
+
+export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
+  const { schedule, selectedIds, clearSchedule } = useTimetableStore();
+
+  const handleShare = async () => {
+    if (selectedIds.length === 0) {
+      toast.info('Select at least one subject to share your timetable link.');
+      return;
+    }
+    const encoded = encodeSelectedIds(selectedIds);
+    const url = `${window.location.origin}${window.location.pathname}#s=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Shareable timetable link copied! Send it to your friends.');
+    } catch {
+      window.location.hash = `s=${encoded}`;
+      toast.success('Link updated in address bar — copy and share!');
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-360 items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-white">
+            <Calendar className="h-5 w-5 stroke-[2.4]" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-lg font-bold tracking-tight text-stone-900">ExamDrop</span>
+            </div>
+            <p className="max-w-50 truncate text-xs text-stone-500 sm:max-w-md">
+              {schedule?.title ? (
+                schedule.title
+              ) : (
+                <>a <a
+                  href="https://tech-team.live"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-emerald-700"
+                >Tech Team</a> Project</>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+            aria-pressed={theme === "dark"}
+            title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+          >
+            {theme === "light" ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Sun className="h-4 w-4" />
+            )}
+          </button>
+          {schedule && (
+            <>
+            <button
+              onClick={onOpenReview}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+            >
+              <Edit3 className="h-3.5 w-3.5 text-emerald-800" />
+              <span className="hidden sm:inline">Edit / Add</span>
+            </button>
+            <button
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+            >
+              <Share2 className="h-3.5 w-3.5 text-emerald-800" />
+              <span className="hidden sm:inline">Share Link</span>
+            </button>
+            <button
+              onClick={clearSchedule}
+              title="Upload a different PDF"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">New PDF</span>
+            </button>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
