@@ -1,4 +1,5 @@
-import { Calendar, Edit3, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
+import { Calendar, Edit3, Ellipsis, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
+import { Menu } from "@base-ui/react/menu";
 import { toast } from 'sonner';
 import { useTimetableStore } from '@/store/useTimetableStore';
 import { encodeSelectedIds } from '@/lib/shareCodec';
@@ -31,11 +32,11 @@ export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex w-full max-w-360 items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-white">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-800 text-white">
             <Calendar className="h-5 w-5 stroke-[2.4]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-lg font-bold tracking-tight text-stone-900">ExamDrop</span>
             </div>
@@ -54,7 +55,7 @@ export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onToggleTheme}
@@ -70,30 +71,43 @@ export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
             )}
           </button>
           {schedule && (
-            <>
-            <button
-              onClick={onOpenReview}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
-            >
-              <Edit3 className="h-3.5 w-3.5 text-emerald-800" />
-              <span className="hidden sm:inline">Edit / Add</span>
-            </button>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
-            >
-              <Share2 className="h-3.5 w-3.5 text-emerald-800" />
-              <span className="hidden sm:inline">Share Link</span>
-            </button>
-            <button
-              onClick={clearSchedule}
-              title="Upload a different PDF"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">New PDF</span>
-            </button>
-            </>
+            <Menu.Root>
+              <Menu.Trigger
+                aria-label="Open actions"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+              >
+                <Ellipsis className="h-4 w-4" />
+                Actions
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Positioner align="end" sideOffset={8} className="z-50">
+                  <Menu.Popup className="min-w-44 rounded-lg border border-stone-200 bg-white p-1 text-stone-800 shadow-lg outline-none">
+                    <Menu.Item
+                      onClick={onOpenReview}
+                      className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-stone-700 outline-none data-highlighted:bg-stone-50 data-highlighted:text-stone-900"
+                    >
+                      <Edit3 className="h-4 w-4 text-emerald-800" />
+                      Edit / Add
+                    </Menu.Item>
+                    <Menu.Item
+                      onClick={() => void handleShare()}
+                      className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-stone-700 outline-none data-highlighted:bg-stone-50 data-highlighted:text-stone-900"
+                    >
+                      <Share2 className="h-4 w-4 text-emerald-800" />
+                      Share Link
+                    </Menu.Item>
+                    <Menu.Separator className="my-1 h-px bg-stone-100" />
+                    <Menu.Item
+                      onClick={clearSchedule}
+                      className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-700 outline-none data-highlighted:bg-rose-50 data-highlighted:text-rose-800"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      New PDF
+                    </Menu.Item>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
           )}
         </div>
       </div>
