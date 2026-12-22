@@ -1,5 +1,5 @@
 import { Calendar, Edit3, Ellipsis, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
-import { Menu } from "@base-ui/react/menu";
+import { Menu } from '@base-ui/react/menu';
 import { toast } from 'sonner';
 import { useTimetableStore } from '@/store/useTimetableStore';
 import { encodeSelectedIds } from '@/lib/shareCodec';
@@ -87,14 +87,14 @@ export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
                       className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-stone-700 outline-none data-highlighted:bg-stone-50 data-highlighted:text-stone-900"
                     >
                       <Edit3 className="h-4 w-4 text-emerald-800" />
-                      Edit / Add
+                      Edit
                     </Menu.Item>
                     <Menu.Item
                       onClick={() => void handleShare()}
                       className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-stone-700 outline-none data-highlighted:bg-stone-50 data-highlighted:text-stone-900"
                     >
                       <Share2 className="h-4 w-4 text-emerald-800" />
-                      Share Link
+                      Share
                     </Menu.Item>
                     <Menu.Separator className="my-1 h-px bg-stone-100" />
                     <Menu.Item
