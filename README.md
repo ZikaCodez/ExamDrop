@@ -13,10 +13,11 @@ ExamDrop turns a university exam-schedule PDF into a personal timetable. Upload 
 - **Phone wallpaper:** Preview and save a high-resolution timetable wallpaper in light or dark style.
 - **Shareable selections:** Copy a link containing the selected exam IDs. On another device, upload the same schedule PDF to restore matching selections.
 - **Light and dark app themes:** Choose a theme manually; the initial theme follows the device preference, and the choice is saved in the browser.
+- **Quick guide and walkthrough:** Follow the three-step upload guide or reopen the in-app tour from the Actions menu.
 
 ## How to use
 
-1. Open ExamDrop and drop in an exam-schedule PDF, or choose one from your device.
+1. Upload an exam-schedule PDF for **CCIT — Abu Qir Branch**. A short in-app tour appears after a successful read and can be reopened from **Actions → Show guide**.
 2. Select courses from the timetable. Use the term tabs and search field to narrow the list.
 3. Check the selected timetable for time clashes, same-day exams, room locations, and study gaps. Add a note or correct a room if needed.
 4. Choose **Generate Timetable PDF**, **Add to Calendar**, or **Wallpaper PNG** to export your selection.

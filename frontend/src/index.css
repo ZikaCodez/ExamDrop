@@ -223,6 +223,30 @@
   color: #fff;
 }
 
+.driver-popover.examdrop-tour {
+  border: 1px solid var(--ui-border);
+  border-radius: 0.75rem;
+  background-color: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+.driver-popover.examdrop-tour .driver-popover-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ui-text);
+}
+
+.examdrop-tour-step-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--brand-700);
+}
+
+.driver-popover.examdrop-tour .driver-popover-description {
+  color: var(--ui-secondary);
+}
+
 [data-wallpaper-theme="light"] {
   --ui-surface: #ffffff;
   --ui-subtle: #f7f8f6;

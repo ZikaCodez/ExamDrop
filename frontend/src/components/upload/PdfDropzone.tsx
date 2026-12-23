@@ -1,19 +1,26 @@
 import { useRef, useState } from 'react';
-import { FileText, Loader2, Upload } from 'lucide-react';
+import { Calendar, FileText, Loader2, Search, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePdfUpload } from '@/hooks/usePdfUpload';
 
 interface PdfDropzoneProps {
   hasPendingShare?: boolean;
+  onUploadSuccess: () => void;
 }
 
-export function PdfDropzone({ hasPendingShare = false }: PdfDropzoneProps) {
+export function PdfDropzone({
+  hasPendingShare = false,
+  onUploadSuccess,
+}: PdfDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const { isExtracting, progress, detail, uploadPdf } = usePdfUpload();
 
-  const onFileSelected = (file?: File) => {
-    if (file && !isExtracting) void uploadPdf(file);
+  const onFileSelected = async (file?: File) => {
+    if (file && !isExtracting) {
+      const schedule = await uploadPdf(file);
+      if (schedule) onUploadSuccess();
+    }
   };
 
   return (
@@ -29,6 +36,57 @@ export function PdfDropzone({ hasPendingShare = false }: PdfDropzoneProps) {
       <p className="mt-4 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">
         Upload your schedule, choose your exams, and keep every date in one clear timeline.
       </p>
+
+      <section
+        aria-labelledby="quick-guide-title"
+        className="mt-7 w-full max-w-3xl text-left"
+      >
+        <h2
+          id="quick-guide-title"
+          className="mb-3 text-sm font-semibold text-stone-800"
+        >
+          Get started in 3 steps
+        </h2>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          <li className="rounded-xl border border-stone-200 bg-white p-4">
+            <div className="flex items-center gap-2">
+              <Upload aria-hidden="true" className="h-4 w-4 text-emerald-800" />
+              <p className="text-sm font-semibold text-stone-800">1. Upload</p>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-stone-600">
+              Choose your exam schedule PDF below.
+            </p>
+          </li>
+          <li className="rounded-xl border border-stone-200 bg-white p-4">
+            <div className="flex items-center gap-2">
+              <Search aria-hidden="true" className="h-4 w-4 text-emerald-800" />
+              <p className="text-sm font-semibold text-stone-800">
+                2. Choose exams
+              </p>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-stone-600">
+              Search or filter by term, then select your courses.
+            </p>
+          </li>
+          <li className="rounded-xl border border-stone-200 bg-white p-4">
+            <div className="flex items-center gap-2">
+              <Calendar aria-hidden="true" className="h-4 w-4 text-emerald-800" />
+              <p className="text-sm font-semibold text-stone-800">
+                3. Make a plan
+              </p>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-stone-600">
+              Review your timetable, then export or share it.
+            </p>
+          </li>
+        </ol>
+        <p className="mt-3 rounded-lg border border-stone-200 bg-white px-4 py-3 text-xs text-stone-600">
+          <span className="font-semibold text-stone-800">
+            Currently supported:
+          </span>{" "}
+          CCIT — Abu Qir Branch
+        </p>
+      </section>
 
       {hasPendingShare && (
         <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">

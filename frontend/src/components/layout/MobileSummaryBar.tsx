@@ -19,10 +19,14 @@ export function MobileSummaryBar({
   const hardClashes = conflicts.filter((c) => c.type === "hard-clash").length;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-3 py-2.5 backdrop-blur-xl lg:hidden">
+    <div
+      data-tour="mobile-guide-actions"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-3 py-2.5 backdrop-blur-xl lg:hidden"
+    >
       <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
         <button
           onClick={onOpenDrawer}
+          data-tour="mobile-summary"
           className="flex items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-left">
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-900">

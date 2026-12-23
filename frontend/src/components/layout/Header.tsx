@@ -1,4 +1,13 @@
-import { Calendar, Edit3, Ellipsis, Moon, RotateCcw, Share2, Sun } from 'lucide-react';
+import {
+  BookOpen,
+  Calendar,
+  Edit3,
+  Ellipsis,
+  Moon,
+  RotateCcw,
+  Share2,
+  Sun,
+} from 'lucide-react';
 import { Menu } from '@base-ui/react/menu';
 import { toast } from 'sonner';
 import { useTimetableStore } from '@/store/useTimetableStore';
@@ -8,9 +17,15 @@ interface HeaderProps {
   onOpenReview: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
+  onOpenGuide: () => void;
 }
 
-export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
+export function Header({
+  onOpenReview,
+  onOpenGuide,
+  theme,
+  onToggleTheme,
+}: HeaderProps) {
   const { schedule, selectedIds, clearSchedule } = useTimetableStore();
 
   const handleShare = async () => {
@@ -88,6 +103,13 @@ export function Header({ onOpenReview, theme, onToggleTheme }: HeaderProps) {
                     >
                       <Edit3 className="h-4 w-4 text-emerald-800" />
                       Edit
+                    </Menu.Item>
+                    <Menu.Item
+                      onClick={onOpenGuide}
+                      className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-stone-700 outline-none data-highlighted:bg-stone-50 data-highlighted:text-stone-900"
+                    >
+                      <BookOpen className="h-4 w-4 text-emerald-800" />
+                      Show guide
                     </Menu.Item>
                     <Menu.Item
                       onClick={() => void handleShare()}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { X } from "lucide-react";
 import { useTimetableStore } from "@/store/useTimetableStore";
@@ -10,6 +10,7 @@ import { decodeSelectedIds } from "@/lib/shareCodec";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileSummaryBar } from "@/components/layout/MobileSummaryBar";
+import { UserGuideTour } from "@/components/layout/UserGuideTour";
 import { PdfDropzone } from "@/components/upload/PdfDropzone";
 import { ParseReviewModal } from "@/components/upload/ParseReviewModal";
 import { TermTabs } from "@/components/selector/TermTabs";
@@ -36,10 +37,12 @@ export default function App() {
     null,
   );
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -95,11 +98,15 @@ export default function App() {
           setTheme((current) => (current === "light" ? "dark" : "light"))
         }
         onOpenReview={() => setReviewOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-360 flex-1 px-4 py-6 sm:px-6">
         {!schedule ? (
-          <PdfDropzone hasPendingShare={Boolean(pendingSharedIds?.length)} />
+          <PdfDropzone
+            hasPendingShare={Boolean(pendingSharedIds?.length)}
+            onUploadSuccess={() => setGuideOpen(true)}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-8">
@@ -168,6 +175,10 @@ export default function App() {
       <ParseReviewModal
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
+      />
+      <UserGuideTour
+        open={Boolean(schedule && guideOpen)}
+        onClose={closeGuide}
       />
       {schedule && (
         <>

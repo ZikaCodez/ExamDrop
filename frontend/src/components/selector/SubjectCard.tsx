@@ -6,6 +6,7 @@ interface SubjectCardProps {
   exam: ExamEntry;
   selected: boolean;
   hasClash: boolean;
+  tourTarget?: boolean;
   onToggle: () => void;
 }
 
@@ -13,6 +14,7 @@ export function SubjectCard({
   exam,
   selected,
   hasClash,
+  tourTarget = false,
   onToggle,
 }: SubjectCardProps) {
   return (
@@ -20,6 +22,7 @@ export function SubjectCard({
       type="button"
       onClick={onToggle}
       aria-pressed={selected}
+      data-tour={tourTarget ? "first-course" : undefined}
       className={cn(
         "group relative flex min-h-40 flex-col justify-between rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40",
         selected

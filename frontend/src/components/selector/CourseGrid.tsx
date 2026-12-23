@@ -54,12 +54,13 @@ export function CourseGrid({ conflicts }: CourseGridProps) {
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {filtered.map((exam) => (
+      {filtered.map((exam, index) => (
         <SubjectCard
           key={exam.id}
           exam={exam}
           selected={selectedSet.has(exam.id)}
           hasClash={clashIds.has(exam.id)}
+          tourTarget={index === 0}
           onToggle={() => toggleExam(exam.id)}
         />
       ))}
