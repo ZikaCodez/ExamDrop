@@ -39,7 +39,10 @@ export function CourseGrid({ conflicts }: CourseGridProps) {
 
   if (filtered.length === 0) {
     return (
-      <div className="rounded-xl border border-stone-200 bg-white p-10 text-center">
+      <div
+        data-tour="course-grid"
+        className="rounded-xl border border-stone-200 bg-white p-10 text-center"
+      >
         <p className="text-sm font-medium text-stone-800">
           No subjects match your filter.
         </p>
@@ -53,14 +56,16 @@ export function CourseGrid({ conflicts }: CourseGridProps) {
   const selectedSet = new Set(selectedIds);
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {filtered.map((exam, index) => (
+    <div
+      data-tour="course-grid"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+    >
+      {filtered.map((exam) => (
         <SubjectCard
           key={exam.id}
           exam={exam}
           selected={selectedSet.has(exam.id)}
           hasClash={clashIds.has(exam.id)}
-          tourTarget={index === 0}
           onToggle={() => toggleExam(exam.id)}
         />
       ))}

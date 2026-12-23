@@ -165,6 +165,7 @@ export function GenerateModal({
           </div>
 
           <button
+            data-tour="pdf-download"
             disabled={generating}
             onClick={() => void handleDownloadPdf()}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:opacity-50">

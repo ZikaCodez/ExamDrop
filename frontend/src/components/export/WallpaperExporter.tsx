@@ -6,6 +6,7 @@ import type { ExamEntry } from "@/types/exam";
 interface WallpaperExporterProps {
   open: boolean;
   onClose: () => void;
+  onExportComplete: () => void;
   exams: ExamEntry[];
   semester: string;
 }
@@ -13,6 +14,7 @@ interface WallpaperExporterProps {
 export function WallpaperExporter({
   open,
   onClose,
+  onExportComplete,
   exams,
   semester,
 }: WallpaperExporterProps) {
@@ -38,6 +40,7 @@ export function WallpaperExporter({
       link.href = dataUrl;
       link.click();
       toast.success("Lockscreen wallpaper saved as HD PNG!");
+      onExportComplete();
       onClose();
     } catch (err) {
       console.error(err);
@@ -157,6 +160,7 @@ export function WallpaperExporter({
         </div>
 
         <button
+          data-tour="wallpaper-save"
           disabled={exporting}
           onClick={() => void handleSave()}
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50">

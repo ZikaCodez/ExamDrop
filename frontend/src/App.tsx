@@ -10,7 +10,10 @@ import { decodeSelectedIds } from "@/lib/shareCodec";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileSummaryBar } from "@/components/layout/MobileSummaryBar";
-import { UserGuideTour } from "@/components/layout/UserGuideTour";
+import {
+  UserGuideTour,
+  type UserGuideStage,
+} from "@/components/layout/UserGuideTour";
 import { PdfDropzone } from "@/components/upload/PdfDropzone";
 import { ParseReviewModal } from "@/components/upload/ParseReviewModal";
 import { TermTabs } from "@/components/selector/TermTabs";
@@ -37,12 +40,64 @@ export default function App() {
     null,
   );
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideStage, setGuideStage] = useState<UserGuideStage | null>(null);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const closeGuide = useCallback(() => setGuideOpen(false), []);
+  const closeGuideTour = useCallback(() => setGuideStage(null), []);
+  const startGuide = useCallback(() => {
+    setGuideStage(
+      useTimetableStore.getState().selectedIds.length > 0
+        ? "choose-more"
+        : "select-first",
+    );
+  }, []);
+  const requestGuideReview = useCallback(() => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      setMobileDrawerOpen(true);
+    }
+    setGuideStage("review");
+  }, []);
+  const openPdfExport = useCallback(() => {
+    setMobileDrawerOpen(false);
+    setPdfModalOpen(true);
+    setGuideStage((stage) =>
+      stage === "review" ? "pdf-options" : stage,
+    );
+  }, []);
+  const closePdfExport = useCallback(() => {
+    setPdfModalOpen(false);
+    setGuideStage((stage) =>
+      stage === "pdf-options" ? null : stage,
+    );
+  }, []);
+  const openCalendarExport = useCallback(() => {
+    setMobileDrawerOpen(false);
+    setCalendarOpen(true);
+    setGuideStage((stage) =>
+      stage === "review" ? "calendar-options" : stage,
+    );
+  }, []);
+  const closeCalendarExport = useCallback(() => {
+    setCalendarOpen(false);
+    setGuideStage((stage) =>
+      stage === "calendar-options" ? null : stage,
+    );
+  }, []);
+  const openWallpaperExport = useCallback(() => {
+    setMobileDrawerOpen(false);
+    setWallpaperOpen(true);
+    setGuideStage((stage) =>
+      stage === "review" ? "wallpaper-options" : stage,
+    );
+  }, []);
+  const closeWallpaperExport = useCallback(() => {
+    setWallpaperOpen(false);
+    setGuideStage((stage) =>
+      stage === "wallpaper-options" ? null : stage,
+    );
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -51,6 +106,17 @@ export default function App() {
       .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
       ?.setAttribute("content", theme === "dark" ? "#101923" : "#f7f8f6");
   }, [theme]);
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const syncReviewDrawer = () => {
+      if (guideStage === "review") {
+        setMobileDrawerOpen(!desktopQuery.matches);
+      }
+    };
+    desktopQuery.addEventListener("change", syncReviewDrawer);
+    return () => desktopQuery.removeEventListener("change", syncReviewDrawer);
+  }, [guideStage]);
 
   // Capture shared URL hash (#s=...) and apply immediately or right after PDF upload
   useEffect(() => {
@@ -98,18 +164,21 @@ export default function App() {
           setTheme((current) => (current === "light" ? "dark" : "light"))
         }
         onOpenReview={() => setReviewOpen(true)}
-        onOpenGuide={() => setGuideOpen(true)}
+        onOpenGuide={startGuide}
       />
 
       <main className="mx-auto w-full max-w-360 flex-1 px-4 py-6 sm:px-6">
         {!schedule ? (
           <PdfDropzone
             hasPendingShare={Boolean(pendingSharedIds?.length)}
-            onUploadSuccess={() => setGuideOpen(true)}
+            onUploadSuccess={() => setGuideStage("select-first")}
           />
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
+            <div
+              data-tour="course-browser"
+              className="space-y-4 lg:col-span-8"
+            >
               <SubjectSearchBar />
               <TermTabs />
               <CourseGrid conflicts={conflicts} />
@@ -118,11 +187,12 @@ export default function App() {
             <div className="hidden lg:col-span-4 lg:block">
               <div className="sticky top-20">
                 <SelectedDock
+                  tourScope="desktop"
                   selectedExams={selectedExams}
                   conflicts={conflicts}
-                  onGeneratePdf={() => setPdfModalOpen(true)}
-                  onAddCalendar={() => setCalendarOpen(true)}
-                  onExportWallpaper={() => setWallpaperOpen(true)}
+                  onGeneratePdf={openPdfExport}
+                  onAddCalendar={openCalendarExport}
+                  onExportWallpaper={openWallpaperExport}
                 />
               </div>
             </div>
@@ -137,8 +207,8 @@ export default function App() {
           selectedCount={selectedExams.length}
           conflicts={conflicts}
           onOpenDrawer={() => setMobileDrawerOpen(true)}
-          onGeneratePdf={() => setPdfModalOpen(true)}
-          onAddCalendar={() => setCalendarOpen(true)}
+          onGeneratePdf={openPdfExport}
+          onAddCalendar={openCalendarExport}
         />
       )}
 
@@ -153,20 +223,12 @@ export default function App() {
               </button>
             </div>
             <SelectedDock
+              tourScope="mobile"
               selectedExams={selectedExams}
               conflicts={conflicts}
-              onGeneratePdf={() => {
-                setMobileDrawerOpen(false);
-                setPdfModalOpen(true);
-              }}
-              onAddCalendar={() => {
-                setMobileDrawerOpen(false);
-                setCalendarOpen(true);
-              }}
-              onExportWallpaper={() => {
-                setMobileDrawerOpen(false);
-                setWallpaperOpen(true);
-              }}
+              onGeneratePdf={openPdfExport}
+              onAddCalendar={openCalendarExport}
+              onExportWallpaper={openWallpaperExport}
             />
           </div>
         </div>
@@ -177,26 +239,30 @@ export default function App() {
         onClose={() => setReviewOpen(false)}
       />
       <UserGuideTour
-        open={Boolean(schedule && guideOpen)}
-        onClose={closeGuide}
+        stage={schedule ? guideStage : null}
+        conflictCount={conflicts.length}
+        onClose={closeGuideTour}
+        onRequestReview={requestGuideReview}
       />
       {schedule && (
         <>
           <GenerateModal
             open={pdfModalOpen}
-            onClose={() => setPdfModalOpen(false)}
+            onClose={closePdfExport}
             exams={selectedExams}
             scheduleTitle={schedule.title}
           />
           <WallpaperExporter
             open={wallpaperOpen}
-            onClose={() => setWallpaperOpen(false)}
+            onClose={closeWallpaperExport}
+            onExportComplete={closeGuideTour}
             exams={selectedExams}
             semester={schedule.semester}
           />
           <CalendarSyncModal
             open={calendarOpen}
-            onClose={() => setCalendarOpen(false)}
+            onClose={closeCalendarExport}
+            onExportComplete={closeGuideTour}
             exams={selectedExams}
             scheduleTitle={schedule.title}
           />

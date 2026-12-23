@@ -1,70 +1,178 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { Calendar, FileDown, Search } from "lucide-react";
+import {
+  AlertTriangle,
+  Calendar,
+  FileDown,
+  Search,
+  Smartphone,
+} from "lucide-react";
 import { driver, type DriveStep } from "driver.js";
+import { useTimetableStore } from "@/store/useTimetableStore";
 import "driver.js/dist/driver.css";
 
+export type UserGuideStage =
+  | "select-first"
+  | "choose-more"
+  | "review"
+  | "pdf-options"
+  | "calendar-options"
+  | "wallpaper-options";
+
 interface UserGuideTourProps {
-  open: boolean;
+  stage: UserGuideStage | null;
+  conflictCount: number;
   onClose: () => void;
+  onRequestReview: () => void;
 }
 
-export function UserGuideTour({ open, onClose }: UserGuideTourProps) {
-  useEffect(() => {
-    if (!open) return;
+export function UserGuideTour({
+  stage,
+  conflictCount,
+  onClose,
+  onRequestReview,
+}: UserGuideTourProps) {
+  const [isMobile, setIsMobile] = useState(
+    () => !window.matchMedia("(min-width: 1024px)").matches,
+  );
+  const selectedCount = useTimetableStore((state) => state.selectedIds.length);
+  const activeStage =
+    stage === "select-first" && selectedCount > 0 ? "choose-more" : stage;
+  const activeConflictCount = activeStage === "review" ? conflictCount : 0;
 
-    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const updateViewport = () => setIsMobile(!desktopQuery.matches);
+    desktopQuery.addEventListener("change", updateViewport);
+    return () => desktopQuery.removeEventListener("change", updateViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!activeStage) return;
+
+    const scope = isMobile ? "mobile" : "desktop";
     let disposed = false;
-    const steps: DriveStep[] = [
-      {
-        element: '[data-tour="first-course"]',
-        popover: {
-          title: "Choose your exams",
-          description:
-            "Click this course to add it. Search or filter by term to find your other exams.",
-          side: "bottom",
-          align: "start",
-          nextBtnText: "Next",
-        },
-        advanceOn: "click",
-        allowPageInteraction: true,
-      },
-      ...(isDesktop
-        ? [
+    const steps: DriveStep[] = (() => {
+      switch (activeStage) {
+        case "select-first":
+          return [
             {
-              element: '[data-tour="selected-timetable"]',
+              element: '[data-tour="course-browser"]',
+              popover: {
+                title: "Explore your subjects",
+                description:
+                  "Browse all detected subjects. Search or choose a term to narrow the list, then select any course to begin.",
+                side: "top",
+                align: "start",
+                showButtons: ["close"],
+              },
+              allowPageInteraction: true,
+            },
+          ];
+        case "choose-more":
+          return [
+            {
+              element: '[data-tour="course-grid"]',
+              popover: {
+                title: "Add more or review",
+                description:
+                  "Choose any other courses you need. When you’re ready, continue to review your timetable.",
+                side: "bottom",
+                align: "start",
+                nextBtnText: isMobile ? "Open timetable" : "Review timetable",
+                onNextClick: onRequestReview,
+              },
+              allowPageInteraction: true,
+            },
+          ];
+        case "review":
+          return [
+            {
+              element: `[data-tour="${scope}-selected-timetable"]`,
               popover: {
                 title: "Review your timetable",
                 description:
-                  "Your selected exams appear here, with conflicts and study gaps.",
-                side: "left" as const,
-                align: "center" as const,
+                  activeConflictCount > 0
+                    ? "Your selected exams and study gaps appear here. Next, review your schedule warnings."
+                    : "Your selected exams and study gaps appear here. No schedule conflicts were detected.",
+                side: isMobile ? "top" : "left",
+                align: "center",
               },
             },
+            ...(activeConflictCount > 0
+              ? [
+                  {
+                    element: `[data-tour="${scope}-conflict-review"]`,
+                    popover: {
+                      title: "Check schedule warnings",
+                      description: `Review these ${activeConflictCount} warning${activeConflictCount === 1 ? "" : "s"} before exporting. You can adjust your course choices if needed.`,
+                      side: "top" as const,
+                      align: "center" as const,
+                      nextBtnText: "Choose an export",
+                    },
+                  },
+                ]
+              : []),
             {
-              element: '[data-tour="selected-exports"]',
+              element: `[data-tour="${scope}-selected-exports"]`,
               popover: {
-                title: "Make it yours",
+                title: "Choose an export",
                 description:
-                  "Generate a PDF, sync your exams to a calendar, or save a wallpaper.",
-                side: "top" as const,
-                align: "end" as const,
+                  "Pick PDF, calendar, or wallpaper. I’ll guide you through that option next.",
+                side: "top",
+                align: "end",
+                doneBtnText: "Done for now",
               },
+              allowPageInteraction: true,
             },
-          ]
-        : [
+          ];
+        case "pdf-options":
+          return [
             {
-              element: '[data-tour="mobile-guide-actions"]',
+              element: '[data-tour="pdf-download"]',
               popover: {
-                title: "Review and export",
+                title: "Prepare your PDF",
                 description:
-                  "After this guide, tap the selected count to review your timetable, or use Sync and PDF to export it.",
-                side: "top" as const,
-                align: "center" as const,
+                  "Personalize the optional details above, then download your timetable.",
+                side: "top",
+                align: "center",
+                showButtons: ["close"],
               },
+              allowPageInteraction: true,
             },
-          ]),
-    ];
+          ];
+        case "calendar-options":
+          return [
+            {
+              element: '[data-tour="calendar-import"]',
+              popover: {
+                title: "Add exams to your calendar",
+                description:
+                  "Download the calendar file to import all exams at once. Google Calendar links are below.",
+                side: "top",
+                align: "center",
+                showButtons: ["close"],
+              },
+              allowPageInteraction: true,
+            },
+          ];
+        case "wallpaper-options":
+          return [
+            {
+              element: '[data-tour="wallpaper-save"]',
+              popover: {
+                title: "Save your wallpaper",
+                description:
+                  "Choose a light or dark style, then save your timetable as a phone wallpaper.",
+                side: "top",
+                align: "center",
+                showButtons: ["close"],
+              },
+              allowPageInteraction: true,
+            },
+          ];
+      }
+    })();
 
     let iconRoot: Root | undefined;
     const tour = driver({
@@ -95,11 +203,17 @@ export function UserGuideTour({ open, onClose }: UserGuideTourProps) {
         );
 
         const StepIcon =
-          title === "Choose your exams"
+          title.includes("exam") || title.includes("Add more")
             ? Search
-            : title === "Review your timetable"
-              ? Calendar
-              : FileDown;
+            : title.includes("conflict") || title.includes("warning")
+              ? AlertTriangle
+              : title.includes("calendar")
+                ? Calendar
+                : title.includes("wallpaper")
+                  ? Smartphone
+                  : title.includes("PDF") || title.includes("export")
+                    ? FileDown
+                    : Calendar;
         iconRoot = createRoot(iconContainer);
         iconRoot.render(
           <StepIcon aria-hidden="true" className="h-4 w-4" />,
@@ -116,7 +230,7 @@ export function UserGuideTour({ open, onClose }: UserGuideTourProps) {
       disposed = true;
       tour.destroy();
     };
-  }, [open, onClose]);
+  }, [activeStage, activeConflictCount, isMobile, onClose, onRequestReview]);
 
   return null;
 }

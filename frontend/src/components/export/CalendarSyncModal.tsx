@@ -16,6 +16,7 @@ import { isInAppBrowser, triggerFileDownload } from "@/lib/utils";
 interface CalendarSyncModalProps {
   open: boolean;
   onClose: () => void;
+  onExportComplete: () => void;
   exams: ExamEntry[];
   scheduleTitle: string;
 }
@@ -23,6 +24,7 @@ interface CalendarSyncModalProps {
 export function CalendarSyncModal({
   open,
   onClose,
+  onExportComplete,
   exams,
   scheduleTitle,
 }: CalendarSyncModalProps) {
@@ -40,6 +42,7 @@ export function CalendarSyncModal({
         ? 'Calendar file ready — tap "Add All" in Apple Calendar!'
         : "Downloaded .ics — open it to import all exams at once!",
     );
+    onExportComplete();
   };
 
   return (
@@ -87,6 +90,7 @@ export function CalendarSyncModal({
             automatic reminders (24h & 1h before).
           </p>
           <button
+            data-tour="calendar-import"
             onClick={handleDownloadIcs}
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-900">
             <Download className="h-4 w-4" />
@@ -113,6 +117,7 @@ export function CalendarSyncModal({
               <a
                 key={exam.id}
                 href={buildGoogleCalendarUrl(exam)}
+                onClick={onExportComplete}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-xs transition hover:border-emerald-700 hover:bg-stone-50">

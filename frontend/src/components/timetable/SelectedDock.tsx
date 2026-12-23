@@ -16,6 +16,7 @@ import { StudyGapIndicator } from "./StudyGapIndicator";
 import { CountdownWidget } from "./CountdownWidget";
 
 interface SelectedDockProps {
+  tourScope: "desktop" | "mobile";
   selectedExams: ExamEntry[];
   conflicts: ConflictWarning[];
   onGeneratePdf: () => void;
@@ -24,6 +25,7 @@ interface SelectedDockProps {
 }
 
 export function SelectedDock({
+  tourScope,
   selectedExams,
   conflicts,
   onGeneratePdf,
@@ -35,7 +37,7 @@ export function SelectedDock({
   return (
     <aside className="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
       <div
-        data-tour="selected-timetable"
+        data-tour={`${tourScope}-selected-timetable`}
         className="flex items-center justify-between border-b border-stone-100 pb-3"
       >
         <div>
@@ -55,7 +57,9 @@ export function SelectedDock({
       </div>
 
       <CountdownWidget exams={selectedExams} />
-      <ConflictBanner conflicts={conflicts} />
+      <div data-tour={`${tourScope}-conflict-review`}>
+        <ConflictBanner conflicts={conflicts} />
+      </div>
 
       {selectedExams.length === 0 ? (
         <div className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-10 text-center">
@@ -132,7 +136,7 @@ export function SelectedDock({
       )}
 
       <div
-        data-tour="selected-exports"
+        data-tour={`${tourScope}-selected-exports`}
         className="space-y-2 border-t border-stone-100 pt-3"
       >
         <button
