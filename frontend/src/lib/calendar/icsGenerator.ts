@@ -26,7 +26,14 @@ function toUtcStamp(date: Date): string {
  * Generates an RFC 5545 compliant .ics calendar file containing all selected exams,
  * explicit Africa/Cairo timezone data, room/building locations, and dual reminders.
  */
-export function buildExamIcs(exams: ExamEntry[], calendarName: string): string {
+export function buildExamIcs(
+  exams: ExamEntry[],
+  calendarName: string,
+  reminders: { dayBefore: boolean; hourBefore: boolean } = {
+    dayBefore: true,
+    hourBefore: true,
+  },
+): string {
   const nowStamp = toUtcStamp(new Date());
 
   const lines: string[] = [
@@ -37,16 +44,25 @@ export function buildExamIcs(exams: ExamEntry[], calendarName: string): string {
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeIcsText(calendarName)}`,
     "X-WR-TIMEZONE:Africa/Cairo",
-    // Minimal VTIMEZONE for Africa/Cairo (EET UTC+2 for winter Fall finals)
+    // Africa/Cairo observes EET (UTC+2) in winter and EEST (UTC+3) from the
+    // last Friday of April to the last Friday of October.
     "BEGIN:VTIMEZONE",
     "TZID:Africa/Cairo",
     "X-LIC-LOCATION:Africa/Cairo",
     "BEGIN:STANDARD",
-    "TZOFFSETFROM:+0200",
+    "TZOFFSETFROM:+0300",
     "TZOFFSETTO:+0200",
     "TZNAME:EET",
-    "DTSTART:19700101T000000",
+    "DTSTART:19701030T000000",
+    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1FR",
     "END:STANDARD",
+    "BEGIN:DAYLIGHT",
+    "TZOFFSETFROM:+0200",
+    "TZOFFSETTO:+0300",
+    "TZNAME:EEST",
+    "DTSTART:19700424T000000",
+    "RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=-1FR",
+    "END:DAYLIGHT",
     "END:VTIMEZONE",
   ];
 
@@ -83,20 +99,27 @@ export function buildExamIcs(exams: ExamEntry[], calendarName: string): string {
       `SUMMARY:${escapeIcsText(summary)}`,
       `LOCATION:${escapeIcsText(location)}`,
       `DESCRIPTION:${escapeIcsText(descriptionParts.join("\n"))}`,
-      // Reminder 1: 24 hours before
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${escapeIcsText(`Tomorrow: ${exam.courseCode} Final Exam (${exam.timeLabel12h})`)}`,
-      "TRIGGER:-P1D",
-      "END:VALARM",
-      // Reminder 2: 60 minutes before
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${escapeIcsText(`In 1 hour: ${exam.courseCode} Final Exam — ${location}`)}`,
-      "TRIGGER:-PT60M",
-      "END:VALARM",
-      "END:VEVENT",
     );
+
+    if (reminders.dayBefore) {
+      lines.push(
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${escapeIcsText(`Tomorrow: ${exam.courseCode} Final Exam (${exam.timeLabel12h})`)}`,
+        "TRIGGER:-P1D",
+        "END:VALARM",
+      );
+    }
+    if (reminders.hourBefore) {
+      lines.push(
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${escapeIcsText(`In 1 hour: ${exam.courseCode} Final Exam — ${location}`)}`,
+        "TRIGGER:-PT60M",
+        "END:VALARM",
+      );
+    }
+    lines.push("END:VEVENT");
   }
 
   lines.push("END:VCALENDAR");

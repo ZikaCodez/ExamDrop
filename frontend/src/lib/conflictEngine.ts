@@ -12,38 +12,78 @@ export function sortExamsChronologically(exams: ExamEntry[]): ExamEntry[] {
   });
 }
 
+function toMinutes(time24: string): number {
+  const [h, m] = time24.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function formatMinutes(mins: number): string {
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (hrs === 0) return `${rem}m`;
+  return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+}
+
+function buildingName(exam: ExamEntry): string {
+  return exam.building === "Engineering"
+    ? "Engineering Building"
+    : exam.building === "Mixed"
+      ? "CCIT + Engineering"
+      : "CCIT";
+}
+
+function crossesBuildings(a: ExamEntry, b: ExamEntry): boolean {
+  return a.building !== "CCIT" || b.building !== "CCIT"
+    ? a.building !== b.building
+    : false;
+}
+
 export function detectConflicts(exams: ExamEntry[]): ConflictWarning[] {
   const warnings: ConflictWarning[] = [];
-  const bySlot = new Map<string, ExamEntry[]>();
+  const ordered = sortExamsChronologically(exams);
   const byDate = new Map<string, ExamEntry[]>();
 
-  for (const exam of exams) {
-    const slotKey = `${exam.dateIso}_${exam.startTime24}`;
-    const slotList = bySlot.get(slotKey) ?? [];
-    slotList.push(exam);
-    bySlot.set(slotKey, slotList);
-
+  for (const exam of ordered) {
     const dayList = byDate.get(exam.dateIso) ?? [];
     dayList.push(exam);
     byDate.set(exam.dateIso, dayList);
   }
 
-  // 1. Hard clashes: 2+ exams at the exact same date & time slot
-  for (const [, list] of bySlot.entries()) {
-    if (list.length > 1) {
-      const codes = list.map((e) => e.courseCode).join(" & ");
-      warnings.push({
-        type: "hard-clash",
-        dateIso: list[0].dateIso,
-        slot: list[0].startTime24,
-        examIds: list.map((e) => e.id),
-        message: `Time Clash on ${list[0].dayLabel} (${list[0].timeLabel12h}): ${codes} overlap.`,
-      });
-    }
-  }
-
-  // 2. Heavy day warnings: 2+ exams on the same day in different time slots
+  // 1. Overlapping time ranges (including partial overlaps, not just identical slots)
+  // 2. Tight same-day turnarounds, with extra travel buffer between buildings
   for (const [dateIso, list] of byDate.entries()) {
+    for (let i = 0; i < list.length - 1; i++) {
+      const prev = list[i];
+      const next = list[i + 1];
+      const breakMins =
+        toMinutes(next.startTime24) - toMinutes(prev.endTime24);
+
+      if (breakMins < 0) {
+        warnings.push({
+          type: "hard-clash",
+          dateIso,
+          slot: prev.startTime24,
+          examIds: [prev.id, next.id],
+          message: `Time Clash on ${prev.dayLabel}: ${prev.courseCode} and ${next.courseCode} overlap by ${formatMinutes(-breakMins)}.`,
+        });
+      } else {
+        const crossBuilding = crossesBuildings(prev, next);
+        const minimumBreak = crossBuilding ? 90 : 60;
+        if (breakMins < minimumBreak) {
+          const travelNote = crossBuilding
+            ? ` across ${buildingName(prev)} → ${buildingName(next)}`
+            : "";
+          warnings.push({
+            type: "tight-turnaround",
+            dateIso,
+            examIds: [prev.id, next.id],
+            message: `Tight turnaround on ${prev.dayLabel}: only ${formatMinutes(breakMins)} between ${prev.courseCode} and ${next.courseCode}${travelNote}.`,
+          });
+        }
+      }
+    }
+
+    // 3. Heavy day: 2+ exams on the same day in different slots
     const uniqueSlots = new Set(list.map((e) => e.startTime24));
     if (uniqueSlots.size > 1) {
       const codes = list.map((e) => e.courseCode).join(", ");
@@ -59,11 +99,6 @@ export function detectConflicts(exams: ExamEntry[]): ConflictWarning[] {
   return warnings;
 }
 
-function toMinutes(time24: string): number {
-  const [h, m] = time24.split(":").map(Number);
-  return h * 60 + m;
-}
-
 export function computeStudyGap(prev: ExamEntry, next: ExamEntry): StudyGap {
   const daysDiff = differenceInCalendarDays(
     parseISO(next.dateIso),
@@ -75,17 +110,20 @@ export function computeStudyGap(prev: ExamEntry, next: ExamEntry): StudyGap {
     if (breakMins < 0) {
       return { days: 0, label: "Direct time clash!", tone: "danger" };
     }
-    if (breakMins < 60) {
+    const crossBuilding = crossesBuildings(prev, next);
+    const travelTag = crossBuilding ? " · change building" : "";
+    if (breakMins < 60 || (crossBuilding && breakMins < 90)) {
       return {
         days: 0,
-        label: `Same day · ${breakMins} min break`,
+        label: `Same day · ${formatMinutes(breakMins)} break${travelTag}`,
         tone: "danger",
       };
     }
-    const hrs = Math.floor(breakMins / 60);
-    const rem = breakMins % 60;
-    const breakStr = rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
-    return { days: 0, label: `Same day · ${breakStr} break`, tone: "warn" };
+    return {
+      days: 0,
+      label: `Same day · ${formatMinutes(breakMins)} break`,
+      tone: "warn",
+    };
   }
 
   if (daysDiff === 1) {
@@ -97,5 +135,52 @@ export function computeStudyGap(prev: ExamEntry, next: ExamEntry): StudyGap {
     days: freeDays,
     label: `${freeDays} full ${freeDays === 1 ? "day" : "days"} to study`,
     tone: "good",
+  };
+}
+
+export interface ScheduleSummary {
+  examCount: number;
+  dayCount: number;
+  busiestDay: { dayLabel: string; count: number } | null;
+  tightestGap: string | null;
+}
+
+export function summarizeSchedule(exams: ExamEntry[]): ScheduleSummary {
+  const ordered = sortExamsChronologically(exams);
+  const byDate = new Map<string, ExamEntry[]>();
+  for (const exam of ordered) {
+    const list = byDate.get(exam.dateIso) ?? [];
+    list.push(exam);
+    byDate.set(exam.dateIso, list);
+  }
+
+  let busiestDay: { dayLabel: string; count: number } | null = null;
+  for (const list of byDate.values()) {
+    if (!busiestDay || list.length > busiestDay.count) {
+      busiestDay = { dayLabel: list[0].dayLabel, count: list.length };
+    }
+  }
+
+  let tightestGap: string | null = null;
+  let tightestMins = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < ordered.length; i++) {
+    const prev = ordered[i - 1];
+    const next = ordered[i];
+    if (prev.dateIso !== next.dateIso) continue;
+    const mins = toMinutes(next.startTime24) - toMinutes(prev.endTime24);
+    if (mins < tightestMins) {
+      tightestMins = mins;
+      tightestGap =
+        mins < 0
+          ? `${formatMinutes(-mins)} overlap`
+          : `${formatMinutes(mins)} break`;
+    }
+  }
+
+  return {
+    examCount: ordered.length,
+    dayCount: byDate.size,
+    busiestDay,
+    tightestGap,
   };
 }

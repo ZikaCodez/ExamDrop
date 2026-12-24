@@ -16,7 +16,9 @@ export function MobileSummaryBar({
   onGeneratePdf,
   onAddCalendar,
 }: MobileSummaryBarProps) {
-  const hardClashes = conflicts.filter((c) => c.type === "hard-clash").length;
+  const seriousWarnings = conflicts.filter(
+    (c) => c.type === "hard-clash" || c.type === "tight-turnaround",
+  ).length;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-3 py-2.5 backdrop-blur-xl lg:hidden">
@@ -27,9 +29,9 @@ export function MobileSummaryBar({
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-900">
               <span>{selectedCount} selected</span>
-              {hardClashes > 0 && (
+              {seriousWarnings > 0 && (
                 <span className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] text-rose-800">
-                  <AlertTriangle className="h-3 w-3" /> {hardClashes}
+                  <AlertTriangle className="h-3 w-3" /> {seriousWarnings}
                 </span>
               )}
             </div>
@@ -49,7 +51,7 @@ export function MobileSummaryBar({
           <button
             disabled={selectedCount === 0}
             onClick={onGeneratePdf}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2.5 text-xs font-medium text-white disabled:opacity-40">
+            className="primary-action inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2.5 text-xs font-medium text-white disabled:opacity-40">
             <FileDown className="h-4 w-4" />
             <span>PDF</span>
           </button>

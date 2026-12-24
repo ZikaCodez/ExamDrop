@@ -6,10 +6,19 @@ export interface PdfThemeConfig {
   studentId: string;
   showStudyGaps: boolean;
   showRoomCheckboxes: boolean;
+  icsReminders: {
+    dayBefore: boolean;
+    hourBefore: boolean;
+  };
 }
 
+export type ConflictType =
+  | "hard-clash"
+  | "tight-turnaround"
+  | "same-day-double";
+
 export interface ConflictWarning {
-  type: "hard-clash" | "same-day-double";
+  type: ConflictType;
   dateIso: string;
   slot?: string;
   examIds: string[];

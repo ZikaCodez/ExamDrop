@@ -8,6 +8,7 @@ import {
   Share2,
   Sun,
 } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { Menu } from '@base-ui/react/menu';
 import { toast } from 'sonner';
 import { useTimetableStore } from '@/store/useTimetableStore';
@@ -18,11 +19,13 @@ interface HeaderProps {
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onOpenGuide: () => void;
+  onCopyText: () => void;
 }
 
 export function Header({
   onOpenReview,
   onOpenGuide,
+  onCopyText,
   theme,
   onToggleTheme,
 }: HeaderProps) {
@@ -33,7 +36,7 @@ export function Header({
       toast.info('Select at least one subject to share your timetable link.');
       return;
     }
-    const encoded = encodeSelectedIds(selectedIds);
+    const encoded = encodeSelectedIds(selectedIds, schedule?.title);
     const url = `${window.location.origin}${window.location.pathname}#s=${encoded}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -117,6 +120,14 @@ export function Header({
                     >
                       <Share2 className="h-4 w-4 text-emerald-800" />
                       Share
+                    </Menu.Item>
+                    <Menu.Item
+                      onClick={onCopyText}
+                      disabled={selectedIds.length === 0}
+                      className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-stone-700 outline-none data-highlighted:bg-stone-50 data-highlighted:text-stone-900 data-disabled:opacity-40"
+                    >
+                      <Copy className="h-4 w-4 text-emerald-800" />
+                      Copy text timetable
                     </Menu.Item>
                     <Menu.Separator className="my-1 h-px bg-stone-100" />
                     <Menu.Item

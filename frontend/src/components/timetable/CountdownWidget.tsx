@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Timer } from "lucide-react";
 import type { ExamEntry } from "@/types/exam";
+import { cairoWallTimeToEpoch } from "@/lib/calendar/cairoTime";
 
 export function CountdownWidget({ exams }: { exams: ExamEntry[] }) {
   const [now, setNow] = useState(() => Date.now());
@@ -10,16 +11,13 @@ export function CountdownWidget({ exams }: { exams: ExamEntry[] }) {
     return () => clearInterval(id);
   }, []);
 
-  const upcoming = exams.find((e) => {
-    const dt = new Date(`${e.dateIso}T${e.startTime24}:00+02:00`).getTime();
-    return dt > now;
-  });
+  const upcoming = exams.find(
+    (e) => cairoWallTimeToEpoch(e.dateIso, e.startTime24) > now,
+  );
 
   if (!upcoming) return null;
 
-  const target = new Date(
-    `${upcoming.dateIso}T${upcoming.startTime24}:00+02:00`,
-  ).getTime();
+  const target = cairoWallTimeToEpoch(upcoming.dateIso, upcoming.startTime24);
   const diffMs = Math.max(0, target - now);
   const days = Math.floor(diffMs / 86_400_000);
   const hours = Math.floor((diffMs % 86_400_000) / 3_600_000);
@@ -38,7 +36,7 @@ export function CountdownWidget({ exams }: { exams: ExamEntry[] }) {
         {upcoming.courseCode} — {upcoming.courseName}
       </p>
       <p className="text-[11px] text-stone-600">
-        {upcoming.dayLabel} · {upcoming.timeLabel12h}
+        {upcoming.dayLabel} · {upcoming.timeLabel12h} · Cairo time
       </p>
     </div>
   );

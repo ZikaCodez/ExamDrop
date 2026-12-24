@@ -223,6 +223,11 @@
   color: #fff;
 }
 
+/* Light-blue CTA surfaces in dark mode need dark ink for readable contrast. */
+.dark .primary-action {
+  color: #0c1d28;
+}
+
 .driver-popover.examdrop-tour {
   border: 1px solid var(--ui-border);
   border-radius: 0.75rem;

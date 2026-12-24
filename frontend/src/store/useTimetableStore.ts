@@ -11,14 +11,20 @@ interface TimetableState {
   searchQuery: string;
   pdfConfig: PdfThemeConfig;
 
-  setSchedule: (schedule: ParsedSchedule) => void;
+  setSchedule: (
+    schedule: ParsedSchedule,
+    options?: { preserveSelections?: boolean },
+  ) => void;
   clearSchedule: () => void;
   toggleExam: (id: string) => void;
+  selectMany: (ids: string[]) => void;
+  deselectMany: (ids: string[]) => void;
   setSelectedIds: (ids: string[]) => void;
   clearSelected: () => void;
   setActiveTerm: (term: TermNumber | "ALL") => void;
   setSearchQuery: (q: string) => void;
   updateExam: (id: string, patch: Partial<ExamEntry>) => void;
+  deleteExam: (id: string) => void;
   addCustomExam: (exam: ExamEntry) => void;
   setPdfConfig: (patch: Partial<PdfThemeConfig>) => void;
 }
@@ -36,14 +42,20 @@ export const useTimetableStore = create<TimetableState>()(
         studentId: "",
         showStudyGaps: true,
         showRoomCheckboxes: true,
+        icsReminders: { dayBefore: true, hourBefore: true },
       },
 
-      setSchedule: (schedule) =>
-        set({
-          schedule,
-          selectedIds: [],
-          activeTerm: "ALL",
-          searchQuery: "",
+      setSchedule: (schedule, options) =>
+        set((state) => {
+          const validIds = new Set(schedule.exams.map((e) => e.id));
+          return {
+            schedule,
+            selectedIds: options?.preserveSelections
+              ? state.selectedIds.filter((id) => validIds.has(id))
+              : [],
+            activeTerm: "ALL",
+            searchQuery: "",
+          };
         }),
 
       clearSchedule: () => set({ schedule: null, selectedIds: [] }),
@@ -54,6 +66,19 @@ export const useTimetableStore = create<TimetableState>()(
             ? state.selectedIds.filter((item) => item !== id)
             : [...state.selectedIds, id],
         })),
+
+      selectMany: (ids) =>
+        set((state) => ({
+          selectedIds: Array.from(new Set([...state.selectedIds, ...ids])),
+        })),
+
+      deselectMany: (ids) =>
+        set((state) => {
+          const remove = new Set(ids);
+          return {
+            selectedIds: state.selectedIds.filter((id) => !remove.has(id)),
+          };
+        }),
 
       setSelectedIds: (ids) => set({ selectedIds: ids }),
       clearSelected: () => set({ selectedIds: [] }),
@@ -75,9 +100,24 @@ export const useTimetableStore = create<TimetableState>()(
           return { schedule: { ...state.schedule, exams } };
         }),
 
+      deleteExam: (id) =>
+        set((state) => {
+          if (!state.schedule) return state;
+          return {
+            schedule: {
+              ...state.schedule,
+              exams: state.schedule.exams.filter((ex) => ex.id !== id),
+            },
+            selectedIds: state.selectedIds.filter((selected) => selected !== id),
+          };
+        }),
+
       addCustomExam: (exam) =>
         set((state) => {
           if (!state.schedule) return state;
+          if (state.schedule.exams.some((e) => e.id === exam.id)) {
+            return state;
+          }
           return {
             schedule: {
               ...state.schedule,
@@ -88,10 +128,27 @@ export const useTimetableStore = create<TimetableState>()(
         }),
 
       setPdfConfig: (patch) =>
-        set((state) => ({ pdfConfig: { ...state.pdfConfig, ...patch } })),
+        set((state) => ({
+          pdfConfig: { ...state.pdfConfig, ...patch },
+        })),
     }),
     {
       name: "examdrop-storage-v1",
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<TimetableState>;
+        return {
+          ...current,
+          ...saved,
+          pdfConfig: {
+            ...current.pdfConfig,
+            ...(saved.pdfConfig ?? {}),
+            icsReminders: {
+              ...current.pdfConfig.icsReminders,
+              ...(saved.pdfConfig?.icsReminders ?? {}),
+            },
+          },
+        };
+      },
     },
   ),
 );

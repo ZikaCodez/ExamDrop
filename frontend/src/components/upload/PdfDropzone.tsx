@@ -1,25 +1,28 @@
 import { useRef, useState } from 'react';
-import { Calendar, FileText, Loader2, Search, Upload } from 'lucide-react';
+import { Calendar, FileText, Loader2, Search, Upload, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { ParsedSchedule } from '@/types/exam';
 import { usePdfUpload } from '@/hooks/usePdfUpload';
 
 interface PdfDropzoneProps {
   hasPendingShare?: boolean;
-  onUploadSuccess: () => void;
+  sharedTitle?: string;
+  onUploadSuccess: (schedule: ParsedSchedule) => void;
 }
 
 export function PdfDropzone({
   hasPendingShare = false,
+  sharedTitle,
   onUploadSuccess,
 }: PdfDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const { isExtracting, progress, detail, uploadPdf } = usePdfUpload();
+  const { isExtracting, progress, detail, uploadPdf, cancel } = usePdfUpload();
 
   const onFileSelected = async (file?: File) => {
     if (file && !isExtracting) {
       const schedule = await uploadPdf(file);
-      if (schedule) onUploadSuccess();
+      if (schedule) onUploadSuccess(schedule);
     }
   };
 
@@ -90,7 +93,7 @@ export function PdfDropzone({
 
       {hasPendingShare && (
         <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">
-          Shared timetable link detected — upload the exam schedule PDF below to auto-select your friend's subjects.
+          Shared timetable link detected{sharedTitle ? ` (${sharedTitle})` : ""} — upload the matching exam schedule PDF below to auto-select your friend's subjects.
         </div>
       )}
 
@@ -103,7 +106,7 @@ export function PdfDropzone({
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          onFileSelected(e.dataTransfer.files?.[0]);
+          if (!isExtracting) void onFileSelected(e.dataTransfer.files?.[0]);
         }}
         onClick={() => !isExtracting && inputRef.current?.click()}
         onKeyDown={(e) => {
@@ -153,6 +156,17 @@ export function PdfDropzone({
             <span className="font-mono text-[11px] font-semibold text-emerald-800">
               {Math.round(progress)}%
             </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                cancel();
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="mt-1 inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+            >
+              <X className="h-3.5 w-3.5" /> Cancel extraction
+            </button>
           </div>
         ) : (
           <>

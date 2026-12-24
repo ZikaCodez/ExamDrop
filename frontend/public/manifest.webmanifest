@@ -1,0 +1,18 @@
+{
+  "name": "ExamDrop — Personal Exam Timetable",
+  "short_name": "ExamDrop",
+  "description": "Turn your university exam schedule PDF into a personal timetable, calendar and wallpaper — 100% in your browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101923",
+  "theme_color": "#226f96",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

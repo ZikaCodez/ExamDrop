@@ -6,7 +6,7 @@ import {
   detectConflicts,
   sortExamsChronologically,
 } from "@/lib/conflictEngine";
-import { decodeSelectedIds } from "@/lib/shareCodec";
+import { decodeSharedSelection, type SharedSelection } from "@/lib/shareCodec";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileSummaryBar } from "@/components/layout/MobileSummaryBar";
@@ -36,8 +36,8 @@ export default function App() {
       : "light";
   });
 
-  const [pendingSharedIds, setPendingSharedIds] = useState<string[] | null>(
-    null,
+  const [pendingShare, setPendingShare] = useState<SharedSelection | null>(() =>
+    decodeSharedSelection(window.location.hash),
   );
   const [reviewOpen, setReviewOpen] = useState(false);
   const [guideStage, setGuideStage] = useState<UserGuideStage | null>(null);
@@ -118,29 +118,21 @@ export default function App() {
     return () => desktopQuery.removeEventListener("change", syncReviewDrawer);
   }, [guideStage]);
 
-  // Capture shared URL hash (#s=...) and apply immediately or right after PDF upload
+  // Strip the share hash from the address bar without a cascading state update.
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.includes("s=")) return;
-    const decoded = decodeSelectedIds(hash);
-    if (!decoded || decoded.length === 0) return;
-
-    setPendingSharedIds(decoded);
-    window.history.replaceState(null, "", window.location.pathname);
+    if (window.location.hash.includes("s=")) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, []);
 
   useEffect(() => {
-    if (!schedule || !pendingSharedIds) return;
-    const validIds = new Set(schedule.exams.map((e) => e.id));
-    const matched = pendingSharedIds.filter((id) => validIds.has(id));
-    if (matched.length > 0) {
-      setSelectedIds(matched);
-      toast.success(
-        `Auto-selected ${matched.length} subjects from shared link!`,
-      );
-    }
-    setPendingSharedIds(null);
-  }, [schedule, pendingSharedIds, setSelectedIds]);
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileDrawerOpen]);
 
   const selectedExams = useMemo(() => {
     if (!schedule) return [];
@@ -155,6 +147,48 @@ export default function App() {
     [selectedExams],
   );
 
+  const handleUploadSuccess = useCallback(
+    (parsedSchedule: NonNullable<typeof schedule>) => {
+      const share = pendingShare;
+      setPendingShare(null);
+      if (!share || share.ids.length === 0) {
+        setGuideStage("select-first");
+        return;
+      }
+      const validIds = new Set(parsedSchedule.exams.map((e) => e.id));
+      const matched = share.ids.filter((id) => validIds.has(id));
+      if (matched.length > 0) {
+        setSelectedIds(matched);
+        toast.success(
+          `Auto-selected ${matched.length} of ${share.ids.length} subjects from shared link!`,
+        );
+      } else {
+        toast.warning(
+          `None of the ${share.ids.length} shared subjects matched this PDF. Upload the same schedule to restore them.`,
+        );
+      }
+      setGuideStage("choose-more");
+    },
+    [pendingShare, setSelectedIds],
+  );
+
+  const handleCopyText = useCallback(async () => {
+    if (selectedExams.length === 0) return;
+    const lines = [
+      `ExamDrop Timetable — ${schedule?.title ?? ""}`,
+      ...selectedExams.map(
+        (e) =>
+          `${e.dayLabel} · ${e.timeLabel12h} — ${e.courseCode} ${e.courseName} (Rooms: ${e.rooms.join(", ") || "TBA"})`,
+      ),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      toast.success("Timetable copied as text — ready to paste in your group chat.");
+    } catch {
+      toast.error("Couldn't copy to clipboard. Please try again.");
+    }
+  }, [schedule?.title, selectedExams]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <Toaster theme={theme} position="top-center" richColors />
@@ -165,13 +199,15 @@ export default function App() {
         }
         onOpenReview={() => setReviewOpen(true)}
         onOpenGuide={startGuide}
+        onCopyText={() => void handleCopyText()}
       />
 
       <main className="mx-auto w-full max-w-360 flex-1 px-4 py-6 sm:px-6">
         {!schedule ? (
           <PdfDropzone
-            hasPendingShare={Boolean(pendingSharedIds?.length)}
-            onUploadSuccess={() => setGuideStage("select-first")}
+            hasPendingShare={Boolean(pendingShare?.ids.length)}
+            sharedTitle={pendingShare?.title}
+            onUploadSuccess={handleUploadSuccess}
           />
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -193,6 +229,7 @@ export default function App() {
                   onGeneratePdf={openPdfExport}
                   onAddCalendar={openCalendarExport}
                   onExportWallpaper={openWallpaperExport}
+                  onCopyText={() => void handleCopyText()}
                 />
               </div>
             </div>
@@ -213,11 +250,20 @@ export default function App() {
       )}
 
       {mobileDrawerOpen && schedule && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-stone-950/30 backdrop-blur-sm lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="My timetable"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-stone-950/30 backdrop-blur-sm lg:hidden"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setMobileDrawerOpen(false);
+          }}>
           <div className="max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-stone-200 bg-white p-4">
             <div className="mb-2 flex justify-end">
               <button
+                autoFocus
                 onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Close timetable"
                 className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-800">
                 <X className="h-5 w-5" />
               </button>
@@ -229,6 +275,7 @@ export default function App() {
               onGeneratePdf={openPdfExport}
               onAddCalendar={openCalendarExport}
               onExportWallpaper={openWallpaperExport}
+              onCopyText={() => void handleCopyText()}
             />
           </div>
         </div>
@@ -251,6 +298,7 @@ export default function App() {
             onClose={closePdfExport}
             exams={selectedExams}
             scheduleTitle={schedule.title}
+            engineeringRooms={schedule.engineeringRooms}
           />
           <WallpaperExporter
             open={wallpaperOpen}

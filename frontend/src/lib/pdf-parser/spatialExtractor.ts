@@ -1,7 +1,12 @@
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import type { ExamEntry, ParsedSchedule, TermNumber } from "@/types/exam";
 import { getPdfJs } from "./worker";
-import { extractPageTokensWithOcr, type PositionedToken } from "./ocrFallback";
+import {
+  ExtractionCancelled,
+  extractPageTokensWithOcr,
+  throwIfCancelled,
+  type PositionedToken,
+} from "./ocrFallback";
 import {
   extractScheduleMetadata,
   normalizeSlotTime,
@@ -357,12 +362,16 @@ function extractPageExams(
 export async function parseSchedulePdf(
   file: File,
   onProgress?: (detail: string, pct: number) => void,
+  signal?: AbortSignal,
 ): Promise<ParsedSchedule> {
+  throwIfCancelled(signal);
   const pdfjs = getPdfJs();
   const buffer = await file.arrayBuffer();
+  throwIfCancelled(signal);
 
   onProgress?.("Loading PDF document…", 15);
   const pdfDoc = await pdfjs.getDocument({ data: buffer }).promise;
+  throwIfCancelled(signal);
 
   const pagesData: Array<{
     tokens: PositionedToken[];
@@ -370,50 +379,60 @@ export async function parseSchedulePdf(
     pageHeight: number;
   }> = [];
 
-  for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
-    const basePct = 15 + Math.round(((pageNum - 1) / pdfDoc.numPages) * 65);
-    onProgress?.(`Analyzing page ${pageNum} of ${pdfDoc.numPages}…`, basePct);
+  try {
+    for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+      throwIfCancelled(signal);
+      const basePct = 15 + Math.round(((pageNum - 1) / pdfDoc.numPages) * 65);
+      onProgress?.(`Analyzing page ${pageNum} of ${pdfDoc.numPages}…`, basePct);
 
-    const page = await pdfDoc.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1 });
-    const textContent = await page.getTextContent();
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1 });
+      const textContent = await page.getTextContent();
 
-    const textTokens: PositionedToken[] = [];
-    for (const item of textContent.items) {
-      if (!isTextItem(item)) continue;
-      const str = item.str.trim();
-      if (!str) continue;
+      const textTokens: PositionedToken[] = [];
+      for (const item of textContent.items) {
+        if (!isTextItem(item)) continue;
+        const str = item.str.trim();
+        if (!str) continue;
 
-      // Convert PDF bottom-left origin to top-down viewport coordinates
-      const tx = pdfjs.Util.transform(viewport.transform, item.transform);
-      const fontHeight =
-        Math.hypot(tx[2], tx[3]) || Math.abs(item.height) || 10;
-      const x = tx[4];
-      const y = tx[5] - fontHeight;
+        // Convert PDF bottom-left origin to top-down viewport coordinates
+        const tx = pdfjs.Util.transform(viewport.transform, item.transform);
+        const fontHeight =
+          Math.hypot(tx[2], tx[3]) || Math.abs(item.height) || 10;
+        const x = tx[4];
+        const y = tx[5] - fontHeight;
 
-      textTokens.push({
-        text: str,
-        x,
-        y,
-        width: item.width || str.length * (fontHeight * 0.5),
-        height: fontHeight,
-      });
+        textTokens.push({
+          text: str,
+          x,
+          y,
+          width: item.width || str.length * (fontHeight * 0.5),
+          height: fontHeight,
+        });
+      }
+
+      if (textTokens.length >= 20) {
+        pagesData.push({
+          tokens: textTokens,
+          pageWidth: viewport.width,
+          pageHeight: viewport.height,
+        });
+      } else {
+        const ocrResult = await extractPageTokensWithOcr(
+          page,
+          pageNum,
+          onProgress,
+          signal,
+        );
+        pagesData.push(ocrResult);
+      }
+      page.cleanup();
     }
-
-    if (textTokens.length >= 20) {
-      pagesData.push({
-        tokens: textTokens,
-        pageWidth: viewport.width,
-        pageHeight: viewport.height,
-      });
-    } else {
-      const ocrResult = await extractPageTokensWithOcr(
-        page,
-        pageNum,
-        onProgress,
-      );
-      pagesData.push(ocrResult);
+  } catch (err) {
+    if (err instanceof ExtractionCancelled) {
+      await pdfDoc.cleanup();
     }
+    throw err;
   }
 
   onProgress?.("Structuring subjects, rooms & dates…", 88);

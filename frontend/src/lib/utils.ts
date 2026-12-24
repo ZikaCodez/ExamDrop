@@ -7,14 +7,14 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const TERM_COLORS: Record<TermNumber, string> = {
-  1: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  2: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  3: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  4: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  5: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  6: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  7: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  8: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  1: "border-emerald-300 bg-emerald-50 text-emerald-900",
+  2: "border-sky-300 bg-sky-50 text-sky-900",
+  3: "border-violet-300 bg-violet-50 text-violet-900",
+  4: "border-amber-300 bg-amber-50 text-amber-900",
+  5: "border-rose-300 bg-rose-50 text-rose-900",
+  6: "border-teal-300 bg-teal-50 text-teal-900",
+  7: "border-indigo-300 bg-indigo-50 text-indigo-900",
+  8: "border-cyan-300 bg-cyan-50 text-cyan-900",
 };
 
 export function classifyBuilding(
